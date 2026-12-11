@@ -180,8 +180,8 @@ spec:
               ARTEX_LLM_PROVIDER: openai
               ARTEX_LLM_BASE_URL: https://openrouter.ai/api/v1
               ARTEX_LLM_MODEL: z-ai/glm-5.3
-              ARTEX_TASK_BUDGET_TOKENS: "500000"
-              ARTEX_INTENT_BUDGET_TOKENS: "150000"
+              ARTEX_TASK_BUDGET_TOKENS: "10000000"
+              ARTEX_INTENT_BUDGET_TOKENS: "1500000"
               OPENAI_API_KEY:
                 valueFrom:
                   secretKeyRef:
