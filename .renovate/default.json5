@@ -1,0 +1,13 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  // Base settings shared by Doc-Home-ops and Doc-Home-ops-private.
+  // Taken from github>bjw-s/renovate-config so an upstream rename can't break config resolution again.
+  extends: [
+    "github>home-operations/renovate-presets#12.0.0",
+    "github>D-o-c-labs/Doc-Home-ops//.renovate/labels.json5",
+    ":timezone(Europe/Amsterdam)",
+  ],
+  dependencyDashboard: {title: "Renovate Dashboard"},
+  branchPrefix: "renovate-",
+  branchPrefixOld: "renovate/",
+}
