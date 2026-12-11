@@ -32,7 +32,7 @@ spec:
           app:
             image:
               repository: rhasspy/wyoming-piper
-              tag: 2.5.3@sha256:0f4598a8f8a984275f67c066d7cd96d26ef2601947d0372b8f32c82ae18fb7cd
+              tag: 2.5.6@sha256:a86442a16da39a9d791953905ca15957a577fcb5fb3b3fcf61bdb2a3ef8e790f
             args:
               - --uri
               - tcp://0.0.0.0:10200
