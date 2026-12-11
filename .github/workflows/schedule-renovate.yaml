@@ -17,6 +17,11 @@ on:
         description: "Log-Level"
         default: "info"
         required: false
+  push:
+    # Renovate stops a repository after its second automerge in a run, so start
+    # another run after every merge (Renovate's automerges included) until the
+    # backlog is through. The concurrency group keeps it to one run plus one queued.
+    branches: ["main"]
   schedule:
     # Off the top of the hour, where GitHub delays or drops most scheduled runs
     - cron: "17 * * * *"
