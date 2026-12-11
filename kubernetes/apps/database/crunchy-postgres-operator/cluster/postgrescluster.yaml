@@ -168,6 +168,11 @@ spec:
         - splitpro
       password:
         type: AlphaNumeric
+    - name: artex
+      databases:
+        - artex
+      password:
+        type: AlphaNumeric
 
   backups:
     pgbackrest:
