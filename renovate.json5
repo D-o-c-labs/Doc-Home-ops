@@ -1,7 +1,7 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: [
-    "github>bjw-s/renovate-config",
+    "github>bjw-s/renovate-config#c5f5a94dfee448ce12f9b29947a69d2a6befa73a",
     "github>bjw-s/renovate-config:automerge-github-actions",
     "github>D-o-c-labs/Doc-Home-ops//.renovate/allowedVersions.json5",
     "github>D-o-c-labs/Doc-Home-ops//.renovate/autoMerge.json5",
