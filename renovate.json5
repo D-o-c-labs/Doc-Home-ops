@@ -1,8 +1,7 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: [
-    "github>bjw-s/renovate-config",
-    "github>bjw-s/renovate-config:automerge-github-actions",
+    "github>D-o-c-labs/Doc-Home-ops//.renovate/default.json5",
     "github>D-o-c-labs/Doc-Home-ops//.renovate/allowedVersions.json5",
     "github>D-o-c-labs/Doc-Home-ops//.renovate/autoMerge.json5",
     "github>D-o-c-labs/Doc-Home-ops//.renovate/versioning.json5",
@@ -11,6 +10,10 @@
     "config:recommended",
     ":dependencyDashboard",
   ],
+  "renovate-config": {
+    // Keep preset tags pinned in .renovate/ up to date too, not only in renovate.json5.
+    managerFilePatterns: ["/^\\.renovate/.+\\.json5$/"],
+  },
   flux: {
     managerFilePatterns: ["/^kubernetes/.+\\.ya?ml$/"],
   },
