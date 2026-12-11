@@ -22,6 +22,7 @@
 | observability         | blackbox-exporter, fluent-bit, grafana, kromgo, kube-prometheus-stack, kube-state-metrics, node-exporter, silence-operator, smartctl-exporter, victoria-logs |
 | openebs               | openebs                                                                                                                                                      |
 | rook-ceph             | rook-ceph (operator, ceph-csi-drivers, cluster)                                                                                                              |
+| security              | artex (Proton VPN gluetun sidecar)                                                                                                                           |
 | selfhosted            | actual-budget (+ actual-ai, actual-api), ghostfolio (+ redis), mealie, metamcp, n8n, splitpro                                                                |
 | system                | descheduler, generic-device-plugin, intel-device-plugins (operator, gpu), node-feature-discovery, reloader, spegel, volsync                                  |
 | system-controllers    | k8tz, snapshot-controller                                                                                                                                    |
@@ -41,7 +42,7 @@ onepassword-connect → onepassword-store ─┬→ almost every stack with an E
 external-secrets ───┘                    │
 volsync@system ──────────────────────────┴→ every stack using components/volsync
 openebs → crunchy-postgres-operator → crunchy-postgres-operator-cluster
-          → n8n, metamcp, (mcpjungle, hermes)       [cluster]
+          → n8n, metamcp, artex, (mcpjungle, hermes) [cluster]
           → mealie, splitpro                         [operator only]
 emqx-operator → emqx-cluster → zigbee2mqtt
 multus → multus-networks → esphome, home-assistant
@@ -60,7 +61,7 @@ actual-budget → actual-ai, actual-api
 ## Exposure
 
 - `envoy-external` (public via Cloudflare tunnel): jellyseerr, notifiarr, prowlarr, radarr, sonarr, jellyfin, plex, tautulli, actual-budget, ghostfolio, mealie, metamcp, n8n, splitpro, home-assistant.
-- `envoy-internal` (LAN only): autobrr, bazarr, maintainerr, qbittorrent, sabnzbd, esphome, home-assistant, zigbee2mqtt, blackbox-exporter, grafana, kromgo, n8n.
+- `envoy-internal` (LAN only): artex, autobrr, bazarr, maintainerr, qbittorrent, sabnzbd, esphome, home-assistant, zigbee2mqtt, blackbox-exporter, grafana, kromgo, n8n.
 - n8n and home-assistant attach routes to both gateways.
 
 ## Key files
