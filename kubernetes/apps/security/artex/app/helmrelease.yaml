@@ -1,0 +1,309 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2beta2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: artex
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.3.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s-labs
+        namespace: flux-system
+  dependsOn:
+    - name: rook-ceph-cluster
+      namespace: rook-ceph
+  values:
+    controllers:
+      artex:
+        strategy: Recreate
+
+        annotations:
+          configmap.reloader.stakater.com/reload: artex-coredns
+          secret.reloader.stakater.com/reload: artex-secret,artex-db-secret
+
+        pod:
+          labels:
+            egress.home.arpa/internet: allow # VPN endpoint only: gluetun drops the rest
+            egress.home.arpa/kubedns: allow # FIXME: Remove when clusterNetworkPolicy is in place
+            egress.home.arpa/postgres-cluster: allow
+            ingress.home.arpa/gateway-route: allow
+          # Every lookup goes to the CoreDNS sidecar: public names over DoT
+          # through the VPN, cluster names to kube-dns.
+          dnsPolicy: None
+          dnsConfig:
+            nameservers:
+              - 127.0.0.2
+            searches:
+              - security.svc.cluster.local
+              - svc.cluster.local
+              - cluster.local
+            options:
+              - name: ndots
+                value: "5"
+          terminationGracePeriodSeconds: 60
+
+        initContainers:
+          coredns:
+            image:
+              repository: mirror.gcr.io/coredns/coredns
+              tag: 1.15.0
+            args:
+              - -conf
+              - /etc/coredns/Corefile
+            restartPolicy: Always
+
+          gluetun:
+            dependsOn:
+              - coredns
+            image:
+              repository: ghcr.io/qdm12/gluetun
+              tag: v3.41.3
+            env:
+              DOT: "off"
+              DNS_ADDRESS: "127.0.0.2"
+              VPN_SERVICE_PROVIDER: protonvpn
+              VPN_TYPE: wireguard
+              VPN_INTERFACE: wg0
+              SERVER_COUNTRIES: Italy
+              FIREWALL_INPUT_PORTS: &port 8787
+              FIREWALL_OUTBOUND_SUBNETS: 10.96.0.0/12,10.244.0.0/16 # Allow access to k8s subnets
+              WIREGUARD_PRIVATE_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: artex-secret
+                    key: WIREGUARD_PRIVATE_KEY
+            lifecycle:
+              postStart:
+                exec:
+                  command:
+                    - /bin/sh
+                    - -c
+                    - (ip rule del table 51820; ip -6 rule del table 51820) || true
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - /gluetun-entrypoint
+                      - healthcheck
+                  failureThreshold: 30
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - /gluetun-entrypoint
+                      - healthcheck
+                  failureThreshold: 1
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - /gluetun-entrypoint
+                      - healthcheck
+                  failureThreshold: 6
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+            resources:
+              limits:
+                squat.ai/tun: "1"
+            restartPolicy: Always
+            securityContext:
+              capabilities:
+                add:
+                  - NET_ADMIN
+              allowPrivilegeEscalation: false
+
+          # Prepares the writable directories and copies the image's skills,
+          # as the upstream chart does, so the root filesystem stays read-only.
+          init-dirs:
+            image: &image
+              repository: ghcr.io/baarai/artex
+              tag: 0.7.1
+            command:
+              - /bin/sh
+              - -c
+              - |
+                set -eu
+                chown -h 0:0 /app/data /app/keys
+                chmod 0755 /app/data
+                chmod 0700 /app/keys
+                chmod 1777 /tmp
+                cp -Rp --remove-destination /app/skills/. /skills/
+                chown -hR 0:0 /skills
+                chmod 0755 /skills
+            securityContext:
+              runAsUser: 0
+              runAsGroup: 0
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+                add:
+                  - CHOWN
+
+        containers:
+          app:
+            image: *image
+            args:
+              - -addr
+              - :8787
+              - -proxy
+              - 127.0.0.1:8788
+            env:
+              TZ: Europe/Rome
+              ARTEX_PG_SSLMODE: require
+              ARTEX_JWT_KEY_DIR: /app/keys
+              # The image has no Kubernetes runner backend: agent commands run
+              # in this pod as the unprivileged executor uid, and the pod's
+              # traffic leaves only through the VPN.
+              ARTEX_SANDBOX: "off"
+              ARTEX_TRUSTED_PROXIES: 10.244.0.0/16
+              ARTEX_LLM_PROVIDER: openai
+              ARTEX_LLM_BASE_URL: https://openrouter.ai/api/v1
+              ARTEX_LLM_MODEL: z-ai/glm-5.3
+              ARTEX_TASK_BUDGET_TOKENS: "500000"
+              ARTEX_INTENT_BUDGET_TOKENS: "150000"
+              OPENAI_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: artex-secret
+                    key: OPENAI_API_KEY
+              ARTEX_SECRET_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: artex-secret
+                    key: ARTEX_SECRET_KEY
+            envFrom:
+              - secretRef:
+                  name: artex-db-secret
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/health
+                    port: *port
+                  periodSeconds: 5
+                  failureThreshold: 60
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/ready
+                    port: *port
+                  periodSeconds: 10
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/health
+                    port: *port
+                  periodSeconds: 20
+            resources:
+              requests:
+                cpu: 250m
+                memory: 512Mi
+              limits:
+                memory: 4Gi
+            # Starts as root and runs every agent process as uid 10001; its
+            # startup self-test refuses to run without that drop. Same
+            # capabilities as the upstream chart.
+            securityContext:
+              runAsUser: 0
+              runAsGroup: 0
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+                add:
+                  - CHOWN
+                  - DAC_OVERRIDE
+                  - FOWNER
+                  - SETUID
+                  - SETGID
+                  - KILL
+
+    service:
+      app:
+        controller: artex
+        ports:
+          http:
+            port: *port
+
+    persistence:
+      data:
+        enabled: true
+        existingClaim: "${VOLSYNC_CLAIM}"
+        advancedMounts:
+          artex:
+            init-dirs:
+              - path: /app/data
+                subPath: data
+              - path: /app/keys
+                subPath: keys
+            app:
+              - path: /app/data
+                subPath: data
+              - path: /app/keys
+                subPath: keys
+
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          artex:
+            init-dirs:
+              - path: /tmp
+            app:
+              - path: /tmp
+
+      skills:
+        type: emptyDir
+        advancedMounts:
+          artex:
+            init-dirs:
+              - path: /skills
+            app:
+              - path: /app/skills
+
+      coredns:
+        type: configMap
+        name: artex-coredns
+        advancedMounts:
+          artex:
+            coredns:
+              - path: /etc/coredns/Corefile
+                subPath: Corefile
+                readOnly: true
+
+    route:
+      app:
+        hostnames:
+          - ${HOSTNAME}
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - name: artex
+                port: *port
