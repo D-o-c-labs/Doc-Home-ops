@@ -33,7 +33,10 @@ spec:
             egress.home.arpa/postgres-cluster: allow
             ingress.home.arpa/gateway-route: allow
           # Every lookup goes to the CoreDNS sidecar: public names over DoT
-          # through the VPN, cluster names to kube-dns.
+          # through the VPN, cluster names to kube-dns. ndots 1: with the
+          # default 5, "example.com" is first tried as
+          # "example.com.security.svc.cluster.local", which the cluster
+          # CoreDNS (autopath) resolves itself, outside the VPN.
           dnsPolicy: None
           dnsConfig:
             nameservers:
@@ -44,7 +47,7 @@ spec:
               - cluster.local
             options:
               - name: ndots
-                value: "5"
+                value: "1"
           terminationGracePeriodSeconds: 60
 
         initContainers:
