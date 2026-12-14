@@ -25,3 +25,15 @@ cluster.local:53 {
     }
     forward . 10.96.0.10
 }
+
+# Home names resolve through kube-dns to the OPNsense Unbound overrides
+# (external-dns internal), so they point at the LAN gateways, not the VPN.
+piscio.net:53 {
+    bind 127.0.0.2
+    rewrite stop type AAAA A
+    errors
+    log {
+        class error
+    }
+    forward . 10.96.0.10
+}
