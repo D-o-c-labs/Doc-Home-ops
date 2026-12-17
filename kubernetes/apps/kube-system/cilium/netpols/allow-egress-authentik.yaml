@@ -23,7 +23,8 @@ spec:
     - toEndpoints:
         - matchLabels:
             app.kubernetes.io/name: envoy
-            gateway.envoyproxy.io/owning-gateway-name: envoy-external
+            # gateway.envoyproxy.io/owning-gateway-name: envoy-external
+            gateway.envoyproxy.io/owning-gateway-name: envoy-internal
             gateway.envoyproxy.io/owning-gateway-namespace: network
       toPorts:
         - ports:
