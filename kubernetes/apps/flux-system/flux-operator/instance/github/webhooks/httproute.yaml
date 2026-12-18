@@ -8,8 +8,7 @@ spec:
   hostnames:
     - flux-webhook.piscio.net
   parentRefs:
-    # - name: envoy-external
-    - name: envoy-internal
+    - name: envoy-external
       namespace: network
       sectionName: https
   rules:
