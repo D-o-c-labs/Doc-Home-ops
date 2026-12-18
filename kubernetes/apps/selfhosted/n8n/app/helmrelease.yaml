@@ -93,13 +93,12 @@ spec:
                 readOnly: false
 
     route:
-      # Only webhook and form endpoints (LAN-only for now). The editor, REST API and /metrics stay on the LAN.
+      # Public: only webhook and form endpoints. The editor, REST API and /metrics stay on the LAN.
       app:
         hostnames:
           - ${HOSTNAME}
         parentRefs:
-          # - name: envoy-external
-          - name: envoy-internal
+          - name: envoy-external
             namespace: network
             sectionName: https
         rules:
