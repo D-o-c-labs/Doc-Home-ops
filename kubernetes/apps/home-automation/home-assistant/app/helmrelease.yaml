@@ -124,7 +124,7 @@ spec:
           git-sync:
             image:
               repository: docker.io/alpine/git
-              tag: v2.54.0@sha256:6a1fdb962814ca11508ca8d1bab94375b5b7ac4e4a9a40981c29fc32c02f095d
+              tag: v2.56.1@sha256:9715cfe170c5ace9f686bf65e325bca30296b8ad7ba20a910e4db2df17a224d5
             command:
               - /bin/sh
               - /etc/git-sync/sync.sh
