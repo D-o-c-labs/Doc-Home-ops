@@ -26,9 +26,10 @@ spec:
       resources:
         requests:
           cpu: 21m
-          memory: 51Mi
+          memory: 64Mi
+        # Too tight a limit makes it re-read its binary from disk nonstop and starves etcd.
         limits:
-          memory: 51Mi
+          memory: 256Mi
 
     worker:
       config:
@@ -42,4 +43,4 @@ spec:
           cpu: 5m
           memory: 48Mi
         limits:
-          memory: 48Mi
+          memory: 128Mi
