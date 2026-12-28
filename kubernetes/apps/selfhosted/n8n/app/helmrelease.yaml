@@ -53,15 +53,35 @@ spec:
               - secretRef:
                   name: n8n-db-secret
             probes:
+              # n8n can lose its database pool for good after a Postgres failover while the port
+              # stays open, so probe the database-aware endpoint and restart after 5 minutes.
               liveness:
                 enabled: true
+                custom: true
+                spec:
+                  httpGet: &health
+                    path: /healthz/readiness
+                    port: 5678
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 10
               readiness:
                 enabled: true
+                custom: true
+                spec:
+                  httpGet: *health
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              # Leave up to 10 minutes for database migrations.
               startup:
                 enabled: true
+                custom: true
                 spec:
-                  failureThreshold: 30
+                  httpGet: *health
                   periodSeconds: 5
+                  timeoutSeconds: 5
+                  failureThreshold: 120
             resources:
               requests:
                 cpu: 100m
