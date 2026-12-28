@@ -38,7 +38,7 @@ spec:
           app:
             image:
               repository: sakowicz/actual-ai
-              tag: 3.3.4@sha256:3e2e3ce4b54a04e45428f2cab23f711ffda5800182cf4001a21cb895c4366850
+              tag: 3.3.5@sha256:01c9d69e613c5084d3b9bec49f11c671a29ee91e6ae7e4bdd15e583c7f6bbc52
               pullPolicy: IfNotPresent
 
             envFrom:
