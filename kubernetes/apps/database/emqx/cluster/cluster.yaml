@@ -1,36 +1,27 @@
 ---
-# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/refs/heads/main/apps.emqx.io/emqx_v2.json
-apiVersion: apps.emqx.io/v2
+apiVersion: apps.emqx.io/v3beta1
 kind: EMQX
 metadata:
   name: emqx
 spec:
   image: emqx/emqx:6.3.4
   config:
-    data: |
-      authentication {
-        backend = "built_in_database"
-        mechanism = "password_based"
-        password_hash_algorithm {
-            name = "bcrypt"
-        }
-        user_id_type = "username"
-        bootstrap_file = "/opt/init-user.json"
-        bootstrap_type = "plain"
-      }
-      authorization {
-        sources = [
-          {
-            type = built_in_database
-            enable = true
-          }
-          {
-            type = file
-            path = "/opt/init-acl"
-          }
-        ]
-        no_match: "deny"
-      }
+    roots:
+      authentication:
+        - backend: built_in_database
+          mechanism: password_based
+          password_hash_algorithm:
+            name: bcrypt
+          user_id_type: username
+          bootstrap_file: /opt/init-user.json
+          bootstrap_type: plain
+      authorization:
+        sources:
+          - type: built_in_database
+            enable: true
+          - type: file
+            path: /opt/init-acl
+        no_match: deny
   coreTemplate:
     metadata:
       annotations:
