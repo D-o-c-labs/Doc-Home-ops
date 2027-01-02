@@ -36,7 +36,7 @@ spec:
           app:
             image:
               repository: jhonderson/actual-http-api
-              tag: 26.12.1@sha256:333e446bcae1b69d67b0f16d3d5d387fe8fb5709612dfa5b6fa8c47073792539
+              tag: 27.1.0@sha256:8f5f74c9896e3cddd05a01c748c3b474e8a4cabd5a8fbafaff2889a1ad257fa2
               pullPolicy: IfNotPresent
 
             env:
